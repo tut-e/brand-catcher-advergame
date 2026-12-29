@@ -166,7 +166,8 @@ export function App() {
               style={{
                 position: "absolute",
                 inset: 0,
-                background: "rgba(15, 23, 42, 0.85)",
+                background: "rgba(15, 23, 42, 0.88)",
+                backdropFilter: "blur(4px)",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "center",
@@ -175,21 +176,138 @@ export function App() {
                 textAlign: "center",
               }}
             >
-              <h2>{theme.brandName}</h2>
-              <p style={{ color: "#94a3b8", fontSize: 14, marginTop: 8 }}>
-                Ловите бонусы, собирайте комбо и выиграйте скидку до{" "}
-                {theme.promo.tiers[theme.promo.tiers.length - 1]?.discount}
+              <h2 style={{ fontSize: 26 }}>{theme.brandName}</h2>
+              <p style={{ color: "#94a3b8", fontSize: 14, marginTop: 6 }}>
+                Ловите бонусы за 30 секунд и заберите скидку до{" "}
+                <strong style={{ color: "#fff" }}>
+                  {theme.promo.tiers[theme.promo.tiers.length - 1]?.discount}
+                </strong>
               </p>
+
+              {/* Визуальная легенда предметов */}
+              <div
+                style={{
+                  width: "100%",
+                  background: "rgba(30, 41, 59, 0.7)",
+                  border: "1px solid #334155",
+                  borderRadius: 14,
+                  padding: 14,
+                  marginTop: 18,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                  fontSize: 13,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                  >
+                    <span
+                      style={{
+                        width: 14,
+                        height: 14,
+                        borderRadius: "50%",
+                        background: theme.colors.bonus,
+                        display: "inline-block",
+                      }}
+                    />
+                    <span>Обычный бонус</span>
+                  </div>
+                  <strong style={{ color: theme.colors.bonus }}>
+                    +10 очков
+                  </strong>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                  >
+                    <span
+                      style={{
+                        width: 14,
+                        height: 14,
+                        borderRadius: "50%",
+                        background: theme.colors.superBonus,
+                        display: "inline-block",
+                      }}
+                    />
+                    <span>Супер-бонус</span>
+                  </div>
+                  <strong style={{ color: theme.colors.superBonus }}>
+                    +30 очков
+                  </strong>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                  >
+                    <span
+                      style={{
+                        width: 14,
+                        height: 14,
+                        borderRadius: "50%",
+                        background: theme.colors.hazard,
+                        display: "inline-block",
+                      }}
+                    />
+                    <span>Опасность (сброс комбо)</span>
+                  </div>
+                  <strong style={{ color: theme.colors.hazard }}>
+                    -50 очков
+                  </strong>
+                </div>
+
+                <div
+                  style={{
+                    borderTop: "1px solid #334155",
+                    paddingTop: 8,
+                    color: "#cbd5e1",
+                    fontSize: 12,
+                  }}
+                >
+                  🔥 3 бонуса подряд без промаха = <strong>комбо до x4</strong>
+                </div>
+              </div>
+
+              {/* Подсказка по управлению */}
+              <div style={{ marginTop: 14, fontSize: 12, color: "#94a3b8" }}>
+                Управление: <strong>Свайп пальцем</strong> ·{" "}
+                <strong>Мышь</strong> · клавиши <strong>A / D</strong> или{" "}
+                <strong>← / →</strong>
+              </div>
+
               <button
                 onClick={handleStart}
                 style={{
-                  marginTop: 20,
-                  padding: "12px 28px",
+                  marginTop: 18,
+                  width: "100%",
+                  padding: "13px 28px",
                   borderRadius: 12,
                   border: "none",
                   background: theme.colors.primary,
                   color: "#0f172a",
                   fontWeight: "bold",
+                  fontSize: 15,
                   cursor: "pointer",
                 }}
               >
