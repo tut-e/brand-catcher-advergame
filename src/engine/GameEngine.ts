@@ -1,4 +1,5 @@
 import type { BrandTheme } from "../config/theme";
+import { EffectsManager } from "./systems/EffectsManager";
 
 export interface GameCallbacks {
   onScoreChange: (score: number) => void;
@@ -36,6 +37,7 @@ export class GameEngine {
   // Игрок
   private player = { x: 0, width: 90, height: 18 };
   private items: FallingItem[] = [];
+  private effects = new EffectsManager();
   private logoImage: HTMLImageElement | null = null;
 
   constructor(
@@ -84,6 +86,7 @@ export class GameEngine {
     this.score = 0;
     this.timeLeft = 30;
     this.items = [];
+    this.effects.clear();
     this.player.x = this.width / 2 - this.player.width / 2;
     this.isRunning = true;
     this.lastTime = performance.now();
@@ -209,8 +212,32 @@ export class GameEngine {
       if (hitPlayer) {
         if (item.type === "hazard") {
           this.score = Math.max(0, this.score - 50);
+          this.effects.spawnBurst(item.x, item.y, this.theme.colors.hazard, 22);
+          this.effects.spawnFloatingText(
+            item.x,
+            item.y - 10,
+            "-50",
+            this.theme.colors.hazard,
+          );
         } else {
-          this.score += item.type === "super" ? 30 : 10;
+          const points = item.type === "super" ? 30 : 10;
+          const color =
+            item.type === "super"
+              ? this.theme.colors.superBonus
+              : this.theme.colors.bonus;
+          this.score += points;
+          this.effects.spawnBurst(
+            item.x,
+            item.y,
+            color,
+            item.type === "super" ? 20 : 12,
+          );
+          this.effects.spawnFloatingText(
+            item.x,
+            item.y - 10,
+            `+${points}`,
+            color,
+          );
         }
         this.callbacks.onScoreChange(this.score);
         this.items.splice(i, 1);
@@ -221,6 +248,7 @@ export class GameEngine {
         this.items.splice(i, 1);
       }
     }
+    this.effects.update(dt);
   }
 
   private render(): void {
@@ -280,5 +308,6 @@ export class GameEngine {
       this.ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
       this.ctx.fill();
     }
+    this.effects.render(this.ctx);
   }
 }
