@@ -16,6 +16,16 @@ export function App() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
 
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth <= 768 : false,
+  );
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth <= 768);
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
   useEffect(() => {
     if (!canvasRef.current) return;
 
@@ -49,8 +59,7 @@ export function App() {
     if (theme.logoUrl) {
       link.href = theme.logoUrl;
     } else {
-      // Фолбэк на цветной кружок в акцентном цвете, если логотип удалён
-      const fallbackSvg = `<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="${theme.colors.primary}"/></svg>`;
+      const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="${theme.colors.primary}"/></svg>`;
       link.href = `data:image/svg+xml;utf8,${encodeURIComponent(fallbackSvg)}`;
     }
   }, [theme.brandName, theme.logoUrl, theme.colors.primary]);
@@ -59,6 +68,22 @@ export function App() {
     setStatus("playing");
     engineRef.current?.start();
   };
+
+  useEffect(() => {
+    if (status !== "idle" || studioOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.code === "Enter" || e.code === "Space") {
+        e.preventDefault();
+        handleStart();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [status, studioOpen]);
 
   const toggleMute = () => {
     setIsMuted((prev) => {
@@ -72,13 +97,15 @@ export function App() {
     <div
       style={{
         display: "flex",
-        height: "100vh",
+        height: "100dvh",
+        width: "100vw",
         background: "#020617",
         color: "#fff",
         fontFamily: "sans-serif",
+        overflow: "hidden",
       }}
     >
-      {/* Игровая зона (Mobile-First контейнер) */}
+      {/* Игровая зона */}
       <div
         style={{
           flex: 1,
@@ -86,17 +113,18 @@ export function App() {
           justifyContent: "center",
           alignItems: "center",
           position: "relative",
+          padding: isMobile ? 0 : 16,
         }}
       >
         <div
           style={{
             width: "100%",
-            maxWidth: 420,
-            height: "90vh",
+            maxWidth: isMobile ? "100%" : 420,
+            height: isMobile ? "100%" : "min(90dvh, 780px)",
             position: "relative",
-            borderRadius: 20,
+            borderRadius: isMobile ? 0 : 20,
             overflow: "hidden",
-            boxShadow: "0 20px 50px rgba(0,0,0,0.6)",
+            boxShadow: isMobile ? "none" : "0 20px 50px rgba(0,0,0,0.6)",
           }}
         >
           <canvas
@@ -113,7 +141,7 @@ export function App() {
           <div
             style={{
               position: "absolute",
-              top: 16,
+              top: "max(14px, env(safe-area-inset-top))",
               left: 16,
               right: 16,
               display: "flex",
@@ -121,46 +149,65 @@ export function App() {
               alignItems: "center",
               pointerEvents: "none",
               fontWeight: "bold",
+              fontSize: isMobile ? 14 : 15,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <span>Очки: {score}</span>
               {multiplier > 1 && (
                 <span
                   style={{
                     background: theme.colors.primary,
                     color: "#0f172a",
-                    padding: "2px 8px",
+                    padding: "2px 7px",
                     borderRadius: 999,
-                    fontSize: 13,
+                    fontSize: 12,
                   }}
                 >
                   x{multiplier}
                 </span>
               )}
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span>Время: {timeLeft}с</span>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span>{timeLeft}с</span>
               <button
                 onClick={toggleMute}
                 title={isMuted ? "Включить звук" : "Выключить звук"}
                 style={{
                   pointerEvents: "auto",
-                  background: "rgba(15, 23, 42, 0.7)",
+                  background: "rgba(15, 23, 42, 0.75)",
                   border: "1px solid rgba(255,255,255,0.2)",
                   color: "#fff",
                   borderRadius: 8,
-                  padding: "4px 8px",
+                  padding: "5px 8px",
                   cursor: "pointer",
                   fontSize: 14,
                 }}
               >
                 {isMuted ? "🔇" : "🔊"}
               </button>
+              {isMobile && (
+                <button
+                  onClick={() => setStudioOpen((v) => !v)}
+                  style={{
+                    pointerEvents: "auto",
+                    background: "rgba(15, 23, 42, 0.85)",
+                    border: `1px solid ${theme.colors.primary}`,
+                    color: "#fff",
+                    borderRadius: 8,
+                    padding: "5px 10px",
+                    cursor: "pointer",
+                    fontSize: 12,
+                    fontWeight: "bold",
+                  }}
+                >
+                  🎨 Бренд
+                </button>
+              )}
             </div>
           </div>
-
-          {/* Стартовый экран */}
+          {/* Экран старта */}
           {status === "idle" && (
             <div
               style={{
@@ -172,30 +219,30 @@ export function App() {
                 flexDirection: "column",
                 justifyContent: "center",
                 alignItems: "center",
-                padding: 24,
+                padding: 20,
                 textAlign: "center",
               }}
             >
-              <h2 style={{ fontSize: 26 }}>{theme.brandName}</h2>
-              <p style={{ color: "#94a3b8", fontSize: 14, marginTop: 6 }}>
+              <h2 style={{ fontSize: 24 }}>{theme.brandName}</h2>
+              <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 6 }}>
                 Ловите бонусы за 30 секунд и заберите скидку до{" "}
                 <strong style={{ color: "#fff" }}>
                   {theme.promo.tiers[theme.promo.tiers.length - 1]?.discount}
                 </strong>
               </p>
 
-              {/* Визуальная легенда предметов */}
+              {/* Легенда предметов */}
               <div
                 style={{
                   width: "100%",
                   background: "rgba(30, 41, 59, 0.7)",
                   border: "1px solid #334155",
                   borderRadius: 14,
-                  padding: 14,
-                  marginTop: 18,
+                  padding: 12,
+                  marginTop: 14,
                   display: "flex",
                   flexDirection: "column",
-                  gap: 10,
+                  gap: 8,
                   fontSize: 13,
                 }}
               >
@@ -207,12 +254,12 @@ export function App() {
                   }}
                 >
                   <div
-                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                    style={{ display: "flex", alignItems: "center", gap: 8 }}
                   >
                     <span
                       style={{
-                        width: 14,
-                        height: 14,
+                        width: 12,
+                        height: 12,
                         borderRadius: "50%",
                         background: theme.colors.bonus,
                         display: "inline-block",
@@ -220,9 +267,7 @@ export function App() {
                     />
                     <span>Обычный бонус</span>
                   </div>
-                  <strong style={{ color: theme.colors.bonus }}>
-                    +10 очков
-                  </strong>
+                  <strong style={{ color: theme.colors.bonus }}>+10</strong>
                 </div>
 
                 <div
@@ -233,12 +278,12 @@ export function App() {
                   }}
                 >
                   <div
-                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                    style={{ display: "flex", alignItems: "center", gap: 8 }}
                   >
                     <span
                       style={{
-                        width: 14,
-                        height: 14,
+                        width: 12,
+                        height: 12,
                         borderRadius: "50%",
                         background: theme.colors.superBonus,
                         display: "inline-block",
@@ -247,7 +292,7 @@ export function App() {
                     <span>Супер-бонус</span>
                   </div>
                   <strong style={{ color: theme.colors.superBonus }}>
-                    +30 очков
+                    +30
                   </strong>
                 </div>
 
@@ -259,12 +304,12 @@ export function App() {
                   }}
                 >
                   <div
-                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                    style={{ display: "flex", alignItems: "center", gap: 8 }}
                   >
                     <span
                       style={{
-                        width: 14,
-                        height: 14,
+                        width: 12,
+                        height: 12,
                         borderRadius: "50%",
                         background: theme.colors.hazard,
                         display: "inline-block",
@@ -272,34 +317,30 @@ export function App() {
                     />
                     <span>Опасность (сброс комбо)</span>
                   </div>
-                  <strong style={{ color: theme.colors.hazard }}>
-                    -50 очков
-                  </strong>
+                  <strong style={{ color: theme.colors.hazard }}>-50</strong>
                 </div>
 
                 <div
                   style={{
                     borderTop: "1px solid #334155",
-                    paddingTop: 8,
+                    paddingTop: 6,
                     color: "#cbd5e1",
                     fontSize: 12,
                   }}
                 >
-                  🔥 3 бонуса подряд без промаха = <strong>комбо до x4</strong>
+                  🔥 3 бонуса подряд = <strong>комбо до x4</strong>
                 </div>
               </div>
 
-              {/* Подсказка по управлению */}
-              <div style={{ marginTop: 14, fontSize: 12, color: "#94a3b8" }}>
-                Управление: <strong>Свайп пальцем</strong> ·{" "}
-                <strong>Мышь</strong> · клавиши <strong>A / D</strong> или{" "}
-                <strong>← / →</strong>
+              <div style={{ marginTop: 12, fontSize: 12, color: "#94a3b8" }}>
+                Управление: <strong>Тап / Свайп</strong> · <strong>Мышь</strong>{" "}
+                · <strong>A / D</strong>
               </div>
 
               <button
                 onClick={handleStart}
                 style={{
-                  marginTop: 18,
+                  marginTop: 16,
                   width: "100%",
                   padding: "13px 28px",
                   borderRadius: 12,
@@ -316,33 +357,55 @@ export function App() {
             </div>
           )}
 
-          {/* Модальное окно промокода и лид-формы */}
           {status === "gameover" && (
             <PromoModal score={score} theme={theme} onRestart={handleStart} />
           )}
         </div>
 
-        {/* Кнопка открытия студии бренда */}
-        <button
-          onClick={() => setStudioOpen((v) => !v)}
-          style={{
-            position: "absolute",
-            top: 20,
-            right: 20,
-            padding: "10px 16px",
-            borderRadius: 10,
-            border: "1px solid #334155",
-            background: "#0f172a",
-            color: "#fff",
-            cursor: "pointer",
-          }}
-        >
-          {studioOpen ? "Закрыть студию" : "Примерить свой бренд"}
-        </button>
+        {/* Кнопка открытия студии на десктопе */}
+        {!isMobile && (
+          <button
+            onClick={() => setStudioOpen((v) => !v)}
+            style={{
+              position: "absolute",
+              top: 20,
+              right: 20,
+              padding: "10px 16px",
+              borderRadius: 10,
+              border: "1px solid #334155",
+              background: "#0f172a",
+              color: "#fff",
+              cursor: "pointer",
+            }}
+          >
+            {studioOpen ? "Закрыть студию" : "Примерить свой бренд"}
+          </button>
+        )}
       </div>
 
-      {/* Панель кастомизации бренда (Brand Studio) */}
-      {studioOpen && <BrandStudio theme={theme} onChange={setTheme} />}
+      {/* Панель студии: боковая на десктопе, модальная шторка на мобильных */}
+      {studioOpen && (
+        <div
+          style={
+            isMobile
+              ? {
+                  position: "fixed",
+                  inset: 0,
+                  zIndex: 50,
+                  background: "rgba(2, 6, 23, 0.8)",
+                  display: "flex",
+                  justifyContent: "flex-end",
+                }
+              : { display: "flex" }
+          }
+        >
+          <BrandStudio
+            theme={theme}
+            onChange={setTheme}
+            onClose={isMobile ? () => setStudioOpen(false) : undefined}
+          />
+        </div>
+      )}
     </div>
   );
 }

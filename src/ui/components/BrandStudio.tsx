@@ -5,6 +5,7 @@ import type { BrandTheme } from "../../config/theme";
 interface BrandStudioProps {
   theme: BrandTheme;
   onChange: (nextTheme: BrandTheme) => void;
+  onClose?: () => void;
 }
 
 interface DemoLead {
@@ -15,7 +16,7 @@ interface DemoLead {
   createdAt: string;
 }
 
-export function BrandStudio({ theme, onChange }: BrandStudioProps) {
+export function BrandStudio({ theme, onChange, onClose }: BrandStudioProps) {
   const [showLeads, setShowLeads] = useState(false);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -28,14 +29,24 @@ export function BrandStudio({ theme, onChange }: BrandStudioProps) {
     reader.readAsDataURL(file);
   };
 
-  const leads: DemoLead[] = showLeads
-    ? JSON.parse(localStorage.getItem("advergame_leads") || "[]").reverse()
-    : [];
+  const getLeads = (): DemoLead[] => {
+    if (!showLeads) return [];
+    try {
+      const raw = localStorage.getItem("advergame_leads");
+      return raw ? (JSON.parse(raw) as DemoLead[]).reverse() : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const leads = getLeads();
 
   return (
     <aside
       style={{
-        width: 320,
+        width: onClose ? "100%" : 320,
+        maxWidth: 380,
+        height: "100%",
         background: "#0f172a",
         borderLeft: "1px solid #1e293b",
         padding: 20,
@@ -45,11 +56,36 @@ export function BrandStudio({ theme, onChange }: BrandStudioProps) {
         overflowY: "auto",
       }}
     >
-      <div>
-        <h3 style={{ fontSize: 18 }}>Brand Studio</h3>
-        <p style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>
-          Мгновенный рескин под нишу заказчика
-        </p>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+        }}
+      >
+        <div>
+          <h3 style={{ fontSize: 18 }}>Brand Studio</h3>
+          <p style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>
+            Мгновенный рескин под нишу заказчика
+          </p>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              background: "#1e293b",
+              border: "1px solid #334155",
+              color: "#fff",
+              borderRadius: 8,
+              padding: "6px 10px",
+              cursor: "pointer",
+              fontSize: 13,
+            }}
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       {/* Готовые пресеты */}
@@ -102,15 +138,59 @@ export function BrandStudio({ theme, onChange }: BrandStudioProps) {
         />
       </label>
 
-      <label style={{ fontSize: 13 }}>
-        Логотип (PNG/SVG):
-        <input
-          type="file"
-          accept="image/*"
-          onChange={handleLogoUpload}
-          style={{ marginTop: 4, fontSize: 12 }}
-        />
-      </label>
+      <div style={{ fontSize: 13 }}>
+        <label style={{ display: "block" }}>
+          Логотип (PNG/SVG):
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleLogoUpload}
+            style={{ marginTop: 4, fontSize: 12, width: "100%" }}
+          />
+        </label>
+
+        {theme.logoUrl && (
+          <div
+            style={{
+              marginTop: 8,
+              padding: 8,
+              borderRadius: 8,
+              background: "#020617",
+              border: "1px solid #1e293b",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
+            }}
+          >
+            <img
+              src={theme.logoUrl}
+              alt="Превью логотипа"
+              style={{
+                width: 40,
+                height: 40,
+                objectFit: "contain",
+                borderRadius: 4,
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => onChange({ ...theme, logoUrl: null })}
+              style={{
+                padding: "4px 10px",
+                borderRadius: 6,
+                border: "1px solid #334155",
+                background: "#1e293b",
+                color: "#f87171",
+                fontSize: 12,
+                cursor: "pointer",
+              }}
+            >
+              Удалить
+            </button>
+          </div>
+        )}
+      </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <label style={{ fontSize: 12 }}>

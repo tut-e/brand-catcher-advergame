@@ -144,9 +144,9 @@ export class GameEngine {
     window.removeEventListener("keydown", this.handleKeyDown);
     window.removeEventListener("keyup", this.handleKeyUp);
     this.canvas.removeEventListener("mousemove", this.handleMouseMove);
+    this.canvas.removeEventListener("touchstart", this.handleTouchMove);
     this.canvas.removeEventListener("touchmove", this.handleTouchMove);
   }
-
   private handleResize = (): void => {
     this.resize();
     if (!this.isRunning) this.render();
@@ -210,6 +210,9 @@ export class GameEngine {
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
     this.canvas.addEventListener("mousemove", this.handleMouseMove);
+    this.canvas.addEventListener("touchstart", this.handleTouchMove, {
+      passive: false,
+    });
     this.canvas.addEventListener("touchmove", this.handleTouchMove, {
       passive: false,
     });
@@ -250,7 +253,7 @@ export class GameEngine {
     if (Math.abs(diff) > 0.1) {
       const factor = 1 - Math.exp(-this.player.smoothing * dt);
       const step = diff * factor;
-      const maxStep = this.player.speed * 1.45 * dt; // защита от «телепорта» при резком рывке мышью
+      const maxStep = this.player.speed * 1.45 * dt;
       const clampedStep = Math.max(-maxStep, Math.min(maxStep, step));
       this.player.x += clampedStep;
     } else {
