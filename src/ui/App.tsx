@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_THEME, type BrandTheme } from "../config/theme";
 import { GameEngine } from "../engine/GameEngine";
+import { BrandStudio } from "./components/BrandStudio";
 import { PromoModal } from "./components/PromoModal";
 
 export function App() {
@@ -44,16 +45,6 @@ export function App() {
       engineRef.current?.setMuted(next);
       return next;
     });
-  };
-
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setTheme((prev) => ({ ...prev, logoUrl: reader.result as string }));
-    };
-    reader.readAsDataURL(file);
   };
 
   return (
@@ -212,106 +203,7 @@ export function App() {
       </div>
 
       {/* Панель кастомизации бренда (Brand Studio) */}
-      {studioOpen && (
-        <aside
-          style={{
-            width: 320,
-            background: "#0f172a",
-            borderLeft: "1px solid #1e293b",
-            padding: 20,
-            display: "flex",
-            flexDirection: "column",
-            gap: 14,
-          }}
-        >
-          <h3>Brand Studio</h3>
-          <label>
-            Название бренда:
-            <input
-              type="text"
-              value={theme.brandName}
-              onChange={(e) =>
-                setTheme({ ...theme, brandName: e.target.value })
-              }
-              style={{
-                width: "100%",
-                marginTop: 4,
-                padding: 8,
-                borderRadius: 6,
-              }}
-            />
-          </label>
-          <label>
-            Логотип (PNG/SVG):
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleLogoUpload}
-              style={{ marginTop: 4 }}
-            />
-          </label>
-          <label>
-            Акцентный цвет:
-            <input
-              type="color"
-              value={theme.colors.primary}
-              onChange={(e) =>
-                setTheme({
-                  ...theme,
-                  colors: { ...theme.colors, primary: e.target.value },
-                })
-              }
-              style={{ width: "100%", height: 36, marginTop: 4 }}
-            />
-          </label>
-          <label>
-            Базовый промокод:
-            <input
-              type="text"
-              value={theme.promo.baseCode}
-              onChange={(e) =>
-                setTheme({
-                  ...theme,
-                  promo: {
-                    ...theme.promo,
-                    baseCode: e.target.value.toUpperCase(),
-                  },
-                })
-              }
-              style={{
-                width: "100%",
-                marginTop: 4,
-                padding: 8,
-                borderRadius: 6,
-              }}
-            />
-          </label>
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              cursor: "pointer",
-              fontSize: 14,
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={theme.promo.requireLeadContact}
-              onChange={(e) =>
-                setTheme({
-                  ...theme,
-                  promo: {
-                    ...theme.promo,
-                    requireLeadContact: e.target.checked,
-                  },
-                })
-              }
-            />
-            Запрашивать Email/TG за промокод
-          </label>
-        </aside>
-      )}
+      {studioOpen && <BrandStudio theme={theme} onChange={setTheme} />}
     </div>
   );
 }
