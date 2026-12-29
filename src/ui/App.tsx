@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_THEME, BrandTheme } from "./config/theme";
-import { GameEngine } from "./engine/GameEngine";
+import { DEFAULT_THEME, type BrandTheme } from "../config/theme";
+import { GameEngine } from "../engine/GameEngine";
 
 export function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

@@ -1,4 +1,4 @@
-import { BrandTheme } from "../config/theme";
+import type { BrandTheme } from "../config/theme";
 
 export interface GameCallbacks {
   onScoreChange: (score: number) => void;
