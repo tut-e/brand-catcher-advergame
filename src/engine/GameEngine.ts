@@ -26,6 +26,7 @@ export class GameEngine {
   private animationId: number | null = null;
   private lastTime = 0;
   private isRunning = false;
+  private isPaused = false;
 
   private width = 0;
   private height = 0;
@@ -80,7 +81,7 @@ export class GameEngine {
     if (logoChanged) {
       this.loadLogo(newTheme.logoUrl);
     }
-    if (!this.isRunning) {
+    if (!this.isRunning || this.isPaused) {
       this.render();
     }
   }
@@ -99,7 +100,7 @@ export class GameEngine {
     img.onload = () => {
       if (this.theme.logoUrl === url) {
         this.logoImage = img;
-        if (!this.isRunning) this.render();
+        if (!this.isRunning || this.isPaused) this.render();
       }
     };
   }
@@ -122,6 +123,7 @@ export class GameEngine {
     this.player.targetX = centerX;
 
     this.isRunning = true;
+    this.isPaused = false;
     this.lastTime = performance.now();
 
     this.callbacks.onScoreChange(this.score);
@@ -132,10 +134,29 @@ export class GameEngine {
 
   public stop(): void {
     this.isRunning = false;
+    this.isPaused = false;
     if (this.animationId !== null) {
       cancelAnimationFrame(this.animationId);
       this.animationId = null;
     }
+  }
+
+  public pause(): void {
+    if (!this.isRunning || this.isPaused) return;
+    this.isPaused = true;
+    this.keys.left = false;
+    this.keys.right = false;
+    if (this.animationId !== null) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
+  }
+
+  public resume(): void {
+    if (!this.isRunning || !this.isPaused) return;
+    this.isPaused = false;
+    this.lastTime = performance.now();
+    this.loop(this.lastTime);
   }
 
   public destroy(): void {
@@ -147,9 +168,10 @@ export class GameEngine {
     this.canvas.removeEventListener("touchstart", this.handleTouchMove);
     this.canvas.removeEventListener("touchmove", this.handleTouchMove);
   }
+
   private handleResize = (): void => {
     this.resize();
-    if (!this.isRunning) this.render();
+    if (!this.isRunning || this.isPaused) this.render();
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
@@ -219,7 +241,7 @@ export class GameEngine {
   }
 
   private loop = (timestamp: number): void => {
-    if (!this.isRunning) return;
+    if (!this.isRunning || this.isPaused) return;
 
     const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);
     this.lastTime = timestamp;
@@ -370,6 +392,7 @@ export class GameEngine {
 
     this.effects.update(dt);
   }
+
   private render(): void {
     const { colors, brandName } = this.theme;
 

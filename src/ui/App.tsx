@@ -27,6 +27,16 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!engineRef.current || status !== "playing") return;
+
+    if (isMobile && studioOpen) {
+      engineRef.current.pause();
+    } else {
+      engineRef.current.resume();
+    }
+  }, [isMobile, studioOpen, status]);
+
+  useEffect(() => {
     if (!canvasRef.current) return;
 
     const engine = new GameEngine(canvasRef.current, theme, {
@@ -59,7 +69,7 @@ export function App() {
     if (theme.logoUrl) {
       link.href = theme.logoUrl;
     } else {
-      const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="${theme.colors.primary}"/></svg>`;
+      const fallbackSvg = `<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="${theme.colors.primary}"/></svg>`;
       link.href = `data:image/svg+xml;utf8,${encodeURIComponent(fallbackSvg)}`;
     }
   }, [theme.brandName, theme.logoUrl, theme.colors.primary]);
