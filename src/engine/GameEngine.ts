@@ -42,7 +42,8 @@ export class GameEngine {
   private spawnAccumulator = 0;
 
   // Игрок
-  private player = { x: 0, width: 90, height: 18 };
+  private player = { x: 0, width: 90, height: 18, speed: 560 };
+  private keys = { left: false, right: false };
   private items: FallingItem[] = [];
   private effects = new EffectsManager();
   private sound = new SoundManager();
@@ -84,14 +85,15 @@ export class GameEngine {
   private loadLogo(url: string | null): void {
     if (!url) {
       this.logoImage = null;
-      if (!this.isRunning) this.render();
       return;
     }
     const img = new Image();
     img.src = url;
     img.onload = () => {
-      this.logoImage = img;
-      if (!this.isRunning) this.render();
+      if (this.theme.logoUrl === url) {
+        this.logoImage = img;
+        if (!this.isRunning) this.render();
+      }
     };
   }
 
@@ -129,6 +131,8 @@ export class GameEngine {
   public destroy(): void {
     this.stop();
     window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("keyup", this.handleKeyUp);
     this.canvas.removeEventListener("mousemove", this.handleMouseMove);
     this.canvas.removeEventListener("touchmove", this.handleTouchMove);
   }
@@ -136,6 +140,25 @@ export class GameEngine {
   private handleResize = (): void => {
     this.resize();
     if (!this.isRunning) this.render();
+  };
+
+  private handleKeyDown = (e: KeyboardEvent): void => {
+    const tag = (e.target as HTMLElement)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+    if (e.code === "ArrowLeft" || e.code === "KeyA") {
+      this.keys.left = true;
+    } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+      this.keys.right = true;
+    }
+  };
+
+  private handleKeyUp = (e: KeyboardEvent): void => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") {
+      this.keys.left = false;
+    } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+      this.keys.right = false;
+    }
   };
 
   private movePlayer(clientX: number): void {
@@ -174,6 +197,8 @@ export class GameEngine {
 
   private bindEvents(): void {
     window.addEventListener("resize", this.handleResize);
+    window.addEventListener("keydown", this.handleKeyDown);
+    window.addEventListener("keyup", this.handleKeyUp);
     this.canvas.addEventListener("mousemove", this.handleMouseMove);
     this.canvas.addEventListener("touchmove", this.handleTouchMove, {
       passive: false,
@@ -196,6 +221,18 @@ export class GameEngine {
     // Затухание тряски камеры
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
+    }
+
+    // Управление с клавиатуры (A/D и стрелки)
+    const dir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+    if (dir !== 0) {
+      this.player.x = Math.max(
+        0,
+        Math.min(
+          this.width - this.player.width,
+          this.player.x + dir * this.player.speed * dt,
+        ),
+      );
     }
 
     // Таймер раунда
@@ -308,7 +345,6 @@ export class GameEngine {
 
     this.effects.update(dt);
   }
-
   private render(): void {
     const { colors, brandName } = this.theme;
 
