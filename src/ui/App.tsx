@@ -8,6 +8,7 @@ export function App() {
 
   const [theme, setTheme] = useState<BrandTheme>(DEFAULT_THEME);
   const [score, setScore] = useState(0);
+  const [multiplier, setMultiplier] = useState(1);
   const [timeLeft, setTimeLeft] = useState(30);
   const [status, setStatus] = useState<"idle" | "playing" | "gameover">("idle");
   const [studioOpen, setStudioOpen] = useState(false);
@@ -18,6 +19,7 @@ export function App() {
     const engine = new GameEngine(canvasRef.current, theme, {
       onScoreChange: setScore,
       onTimeChange: setTimeLeft,
+      onComboChange: (mult) => setMultiplier(mult),
       onGameOver: () => setStatus("gameover"),
     });
 
@@ -94,11 +96,27 @@ export function App() {
               right: 16,
               display: "flex",
               justifyContent: "space-between",
+              alignItems: "center",
               pointerEvents: "none",
               fontWeight: "bold",
             }}
           >
-            <span>Очки: {score}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span>Очки: {score}</span>
+              {multiplier > 1 && (
+                <span
+                  style={{
+                    background: theme.colors.primary,
+                    color: "#0f172a",
+                    padding: "2px 8px",
+                    borderRadius: 999,
+                    fontSize: 13,
+                  }}
+                >
+                  x{multiplier}
+                </span>
+              )}
+            </div>
             <span>Время: {timeLeft}с</span>
           </div>
 

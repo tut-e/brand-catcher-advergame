@@ -4,6 +4,7 @@ import { EffectsManager } from "./systems/EffectsManager";
 export interface GameCallbacks {
   onScoreChange: (score: number) => void;
   onTimeChange: (timeLeft: number) => void;
+  onComboChange: (multiplier: number, streak: number) => void;
   onGameOver: (finalScore: number) => void;
 }
 
@@ -30,6 +31,11 @@ export class GameEngine {
 
   // Игровое состояние
   private score = 0;
+  private streak = 0;
+  private multiplier = 1;
+  private shakeTime = 0;
+  private shakeIntensity = 0;
+
   private timeLeft = 30;
   private timerAccumulator = 0;
   private spawnAccumulator = 0;
@@ -77,16 +83,26 @@ export class GameEngine {
     const img = new Image();
     img.src = url;
     img.onload = () => {
-      this.logoImage = img;
-      if (!this.isRunning) this.render();
+      if (this.theme.logoUrl === url) {
+        this.logoImage = img;
+        if (!this.isRunning) this.render();
+      }
     };
   }
 
   public start(): void {
     this.score = 0;
     this.timeLeft = 30;
+    this.timerAccumulator = 0;
+    this.spawnAccumulator = 0;
     this.items = [];
     this.effects.clear();
+
+    this.streak = 0;
+    this.multiplier = 1;
+    this.shakeTime = 0;
+    this.callbacks.onComboChange(this.multiplier, this.streak);
+
     this.player.x = this.width / 2 - this.player.width / 2;
     this.isRunning = true;
     this.lastTime = performance.now();
@@ -108,11 +124,36 @@ export class GameEngine {
   public destroy(): void {
     this.stop();
     window.removeEventListener("resize", this.handleResize);
+    this.canvas.removeEventListener("mousemove", this.handleMouseMove);
+    this.canvas.removeEventListener("touchmove", this.handleTouchMove);
   }
 
   private handleResize = (): void => {
     this.resize();
     if (!this.isRunning) this.render();
+  };
+
+  private movePlayer(clientX: number): void {
+    const rect = this.canvas.getBoundingClientRect();
+    const relativeX = clientX - rect.left;
+    this.player.x = Math.max(
+      0,
+      Math.min(
+        this.width - this.player.width,
+        relativeX - this.player.width / 2,
+      ),
+    );
+  }
+
+  private handleMouseMove = (e: MouseEvent): void => {
+    this.movePlayer(e.clientX);
+  };
+
+  private handleTouchMove = (e: TouchEvent): void => {
+    e.preventDefault();
+    if (e.touches[0]) {
+      this.movePlayer(e.touches[0].clientX);
+    }
   };
 
   private resize(): void {
@@ -128,28 +169,10 @@ export class GameEngine {
 
   private bindEvents(): void {
     window.addEventListener("resize", this.handleResize);
-
-    const movePlayer = (clientX: number) => {
-      const rect = this.canvas.getBoundingClientRect();
-      const relativeX = clientX - rect.left;
-      this.player.x = Math.max(
-        0,
-        Math.min(
-          this.width - this.player.width,
-          relativeX - this.player.width / 2,
-        ),
-      );
-    };
-
-    this.canvas.addEventListener("mousemove", (e) => movePlayer(e.clientX));
-    this.canvas.addEventListener(
-      "touchmove",
-      (e) => {
-        e.preventDefault();
-        if (e.touches[0]) movePlayer(e.touches[0].clientX);
-      },
-      { passive: false },
-    );
+    this.canvas.addEventListener("mousemove", this.handleMouseMove);
+    this.canvas.addEventListener("touchmove", this.handleTouchMove, {
+      passive: false,
+    });
   }
 
   private loop = (timestamp: number): void => {
@@ -165,6 +188,11 @@ export class GameEngine {
   };
 
   private update(dt: number): void {
+    // Затухание тряски камеры
+    if (this.shakeTime > 0) {
+      this.shakeTime = Math.max(0, this.shakeTime - dt);
+    }
+
     // Таймер раунда
     this.timerAccumulator += dt;
     if (this.timerAccumulator >= 1) {
@@ -206,12 +234,21 @@ export class GameEngine {
       const hitPlayer =
         item.y + item.radius >= playerY &&
         item.y - item.radius <= playerY + this.player.height &&
-        item.x >= this.player.x &&
-        item.x <= this.player.x + this.player.width;
+        item.x + item.radius >= this.player.x &&
+        item.x - item.radius <= this.player.x + this.player.width;
 
       if (hitPlayer) {
         if (item.type === "hazard") {
           this.score = Math.max(0, this.score - 50);
+          this.streak = 0;
+          this.multiplier = 1;
+          this.shakeTime = 0.25;
+          this.shakeIntensity = 9;
+          if (typeof navigator !== "undefined" && navigator.vibrate) {
+            navigator.vibrate(100);
+          }
+
+          this.callbacks.onComboChange(this.multiplier, this.streak);
           this.effects.spawnBurst(item.x, item.y, this.theme.colors.hazard, 22);
           this.effects.spawnFloatingText(
             item.x,
@@ -220,43 +257,63 @@ export class GameEngine {
             this.theme.colors.hazard,
           );
         } else {
-          const points = item.type === "super" ? 30 : 10;
+          this.streak += 1;
+          const newMultiplier = Math.min(4, 1 + Math.floor(this.streak / 3));
+          const leveledUp = newMultiplier > this.multiplier;
+          this.multiplier = newMultiplier;
+
+          const basePoints = item.type === "super" ? 30 : 10;
+          const points = basePoints * this.multiplier;
           const color =
             item.type === "super"
               ? this.theme.colors.superBonus
               : this.theme.colors.bonus;
+
           this.score += points;
+          this.callbacks.onComboChange(this.multiplier, this.streak);
           this.effects.spawnBurst(
             item.x,
             item.y,
             color,
             item.type === "super" ? 20 : 12,
           );
-          this.effects.spawnFloatingText(
-            item.x,
-            item.y - 10,
-            `+${points}`,
-            color,
-          );
+
+          const label = leveledUp ? `COMBO x${this.multiplier}!` : `+${points}`;
+          this.effects.spawnFloatingText(item.x, item.y - 10, label, color);
         }
+
         this.callbacks.onScoreChange(this.score);
         this.items.splice(i, 1);
         continue;
       }
 
+      // Если предмет улетел вниз за экран
       if (item.y - item.radius > this.height) {
+        if (item.type !== "hazard" && this.streak > 0) {
+          this.streak = 0;
+          this.multiplier = 1;
+          this.callbacks.onComboChange(this.multiplier, this.streak);
+        }
         this.items.splice(i, 1);
       }
     }
+
     this.effects.update(dt);
   }
 
   private render(): void {
     const { colors, brandName } = this.theme;
 
-    // Фон
+    this.ctx.save();
+    if (this.shakeTime > 0) {
+      const dx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      const dy = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      this.ctx.translate(dx, dy);
+    }
+
+    // Фон (заливаем с небольшим запасом, чтобы при тряске не было белых краёв)
     this.ctx.fillStyle = colors.background;
-    this.ctx.fillRect(0, 0, this.width, this.height);
+    this.ctx.fillRect(-15, -15, this.width + 30, this.height + 30);
 
     // Водяной знак бренда в центре
     this.ctx.save();
@@ -308,6 +365,8 @@ export class GameEngine {
       this.ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
       this.ctx.fill();
     }
+
     this.effects.render(this.ctx);
+    this.ctx.restore();
   }
 }
