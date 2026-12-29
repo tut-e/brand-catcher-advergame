@@ -323,23 +323,24 @@ export class GameEngine {
     this.ctx.fillStyle = colors.background;
     this.ctx.fillRect(-15, -15, this.width + 30, this.height + 30);
 
-    // Водяной знак бренда в центре
+    // Водяной знак бренда в центре (с сохранением пропорций)
     this.ctx.save();
     this.ctx.globalAlpha = 0.14;
-    if (this.logoImage) {
-      const maxSize = Math.min(this.width, this.height) * 0.38;
-      const ratio = Math.min(
-        maxSize / this.logoImage.width,
-        maxSize / this.logoImage.height,
+    if (this.logoImage && this.logoImage.naturalWidth > 0) {
+      const maxSize = Math.min(this.width, this.height) * 0.42;
+      const scale = Math.min(
+        maxSize / this.logoImage.naturalWidth,
+        maxSize / this.logoImage.naturalHeight,
       );
-      const drawW = this.logoImage.width * ratio;
-      const drawH = this.logoImage.height * ratio;
+      const drawWidth = this.logoImage.naturalWidth * scale;
+      const drawHeight = this.logoImage.naturalHeight * scale;
+
       this.ctx.drawImage(
         this.logoImage,
-        this.width / 2 - drawW / 2,
-        this.height / 2 - drawH / 2,
-        drawW,
-        drawH,
+        this.width / 2 - drawWidth / 2,
+        this.height / 2 - drawHeight / 2,
+        drawWidth,
+        drawHeight,
       );
     } else {
       this.ctx.fillStyle = colors.text;
