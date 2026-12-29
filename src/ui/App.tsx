@@ -1,0 +1,252 @@
+import { useEffect, useRef, useState } from "react";
+import { DEFAULT_THEME, BrandTheme } from "./config/theme";
+import { GameEngine } from "./engine/GameEngine";
+
+export function App() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const engineRef = useRef<GameEngine | null>(null);
+
+  const [theme, setTheme] = useState<BrandTheme>(DEFAULT_THEME);
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(30);
+  const [status, setStatus] = useState<"idle" | "playing" | "gameover">("idle");
+  const [studioOpen, setStudioOpen] = useState(false);
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+
+    const engine = new GameEngine(canvasRef.current, theme, {
+      onScoreChange: setScore,
+      onTimeChange: setTimeLeft,
+      onGameOver: () => setStatus("gameover"),
+    });
+
+    engineRef.current = engine;
+    return () => engine.destroy();
+  }, []);
+
+  useEffect(() => {
+    engineRef.current?.updateTheme(theme);
+  }, [theme]);
+
+  const handleStart = () => {
+    setStatus("playing");
+    engineRef.current?.start();
+  };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setTheme((prev) => ({ ...prev, logoUrl: reader.result as string }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        height: "100vh",
+        background: "#020617",
+        color: "#fff",
+        fontFamily: "sans-serif",
+      }}
+    >
+      {/* Игровая зона (Mobile-First контейнер) */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          position: "relative",
+        }}
+      >
+        <div
+          style={{
+            width: "100%",
+            maxWidth: 420,
+            height: "90vh",
+            position: "relative",
+            borderRadius: 20,
+            overflow: "hidden",
+            boxShadow: "0 20px 50px rgba(0,0,0,0.6)",
+          }}
+        >
+          <canvas
+            ref={canvasRef}
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "block",
+              touchAction: "none",
+            }}
+          />
+
+          {/* HUD */}
+          <div
+            style={{
+              position: "absolute",
+              top: 16,
+              left: 16,
+              right: 16,
+              display: "flex",
+              justifyContent: "space-between",
+              pointerEvents: "none",
+              fontWeight: "bold",
+            }}
+          >
+            <span>Очки: {score}</span>
+            <span>Время: {timeLeft}с</span>
+          </div>
+
+          {/* Экран старта / финиша */}
+          {status !== "playing" && (
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                background: "rgba(15, 23, 42, 0.85)",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                alignItems: "center",
+                padding: 24,
+                textAlign: "center",
+              }}
+            >
+              <h2>{status === "idle" ? theme.brandName : theme.promo.title}</h2>
+              {status === "gameover" && (
+                <p style={{ margin: "12px 0" }}>
+                  Ваш счёт: <strong>{score}</strong> <br />
+                  Промокод:{" "}
+                  <code
+                    style={{
+                      background: "#1e293b",
+                      padding: "4px 8px",
+                      borderRadius: 6,
+                    }}
+                  >
+                    {theme.promo.code}
+                  </code>
+                </p>
+              )}
+              <button
+                onClick={handleStart}
+                style={{
+                  marginTop: 16,
+                  padding: "12px 28px",
+                  borderRadius: 12,
+                  border: "none",
+                  background: theme.colors.primary,
+                  color: "#0f172a",
+                  fontWeight: "bold",
+                  cursor: "pointer",
+                }}
+              >
+                {status === "idle" ? "Начать игру" : "Сыграть ещё"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Кнопка открытия студии бренда */}
+        <button
+          onClick={() => setStudioOpen((v) => !v)}
+          style={{
+            position: "absolute",
+            top: 20,
+            right: 20,
+            padding: "10px 16px",
+            borderRadius: 10,
+            border: "1px solid #334155",
+            background: "#0f172a",
+            color: "#fff",
+            cursor: "pointer",
+          }}
+        >
+          {studioOpen ? "Закрыть студию" : "Примерить свой бренд"}
+        </button>
+      </div>
+
+      {/* Панель кастомизации бренда (Brand Studio) */}
+      {studioOpen && (
+        <aside
+          style={{
+            width: 320,
+            background: "#0f172a",
+            borderLeft: "1px solid #1e293b",
+            padding: 20,
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+          }}
+        >
+          <h3>Brand Studio</h3>
+          <label>
+            Название бренда:
+            <input
+              type="text"
+              value={theme.brandName}
+              onChange={(e) =>
+                setTheme({ ...theme, brandName: e.target.value })
+              }
+              style={{
+                width: "100%",
+                marginTop: 4,
+                padding: 8,
+                borderRadius: 6,
+              }}
+            />
+          </label>
+          <label>
+            Логотип (PNG/SVG):
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleLogoUpload}
+              style={{ marginTop: 4 }}
+            />
+          </label>
+          <label>
+            Акцентный цвет:
+            <input
+              type="color"
+              value={theme.colors.primary}
+              onChange={(e) =>
+                setTheme({
+                  ...theme,
+                  colors: { ...theme.colors, primary: e.target.value },
+                })
+              }
+              style={{ width: "100%", height: 36, marginTop: 4 }}
+            />
+          </label>
+          <label>
+            Промокод за победу:
+            <input
+              type="text"
+              value={theme.promo.code}
+              onChange={(e) =>
+                setTheme({
+                  ...theme,
+                  promo: { ...theme.promo, code: e.target.value },
+                })
+              }
+              style={{
+                width: "100%",
+                marginTop: 4,
+                padding: 8,
+                borderRadius: 6,
+              }}
+            />
+          </label>
+        </aside>
+      )}
+    </div>
+  );
+}
+
+export default App;
