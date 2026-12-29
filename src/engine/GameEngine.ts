@@ -42,7 +42,14 @@ export class GameEngine {
   private spawnAccumulator = 0;
 
   // Игрок
-  private player = { x: 0, width: 90, height: 18, speed: 560 };
+  private player = {
+    x: 0,
+    targetX: 0,
+    width: 90,
+    height: 18,
+    speed: 560,
+    smoothing: 18,
+  };
   private keys = { left: false, right: false };
   private items: FallingItem[] = [];
   private effects = new EffectsManager();
@@ -110,7 +117,10 @@ export class GameEngine {
     this.shakeTime = 0;
     this.callbacks.onComboChange(this.multiplier, this.streak);
 
-    this.player.x = this.width / 2 - this.player.width / 2;
+    const centerX = this.width / 2 - this.player.width / 2;
+    this.player.x = centerX;
+    this.player.targetX = centerX;
+
     this.isRunning = true;
     this.lastTime = performance.now();
 
@@ -164,7 +174,7 @@ export class GameEngine {
   private movePlayer(clientX: number): void {
     const rect = this.canvas.getBoundingClientRect();
     const relativeX = clientX - rect.left;
-    this.player.x = Math.max(
+    this.player.targetX = Math.max(
       0,
       Math.min(
         this.width - this.player.width,
@@ -223,16 +233,28 @@ export class GameEngine {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
     }
 
-    // Управление с клавиатуры (A/D и стрелки)
+    // 1. Управление с клавиатуры (сдвигаем целевую координату)
     const dir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
     if (dir !== 0) {
-      this.player.x = Math.max(
+      this.player.targetX = Math.max(
         0,
         Math.min(
           this.width - this.player.width,
-          this.player.x + dir * this.player.speed * dt,
+          this.player.targetX + dir * this.player.speed * dt,
         ),
       );
+    }
+
+    // 2. Плавная интерполяция (Lerp) с ограничением максимальной скорости
+    const diff = this.player.targetX - this.player.x;
+    if (Math.abs(diff) > 0.1) {
+      const factor = 1 - Math.exp(-this.player.smoothing * dt);
+      const step = diff * factor;
+      const maxStep = this.player.speed * 1.45 * dt; // защита от «телепорта» при резком рывке мышью
+      const clampedStep = Math.max(-maxStep, Math.min(maxStep, step));
+      this.player.x += clampedStep;
+    } else {
+      this.player.x = this.player.targetX;
     }
 
     // Таймер раунда
