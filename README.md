@@ -2,7 +2,7 @@
 
 A customizable, mobile-first HTML5 Canvas arcade game engine built with **TypeScript** and **React**. Designed for marketing campaigns, e-commerce promotions, lead generation, and instant brand reskinning.
 
-**[Live Demo](https://vercel.app)** _(replace with your Vercel/Netlify link after deploy)_
+**[Live Demo](https://brand-catcher-advergame.vercel.app/)**
 
 ---
 
