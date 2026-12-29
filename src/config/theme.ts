@@ -1,3 +1,5 @@
+import { PRESET_LOGOS } from "./logos";
+
 export interface PromoTier {
   minScore: number;
   discount: string;
@@ -25,7 +27,7 @@ export interface BrandTheme {
 
 export const DEFAULT_THEME: BrandTheme = {
   brandName: "CyberCoffee",
-  logoUrl: null,
+  logoUrl: PRESET_LOGOS.coffee,
   colors: {
     background: "#0f172a",
     primary: "#38bdf8",

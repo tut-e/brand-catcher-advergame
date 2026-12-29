@@ -1,4 +1,5 @@
 import { DEFAULT_THEME, type BrandTheme } from "./theme";
+import { PRESET_LOGOS } from "./logos";
 
 export interface BrandPreset {
   id: string;
@@ -17,7 +18,7 @@ export const BRAND_PRESETS: BrandPreset[] = [
     label: "IT-стартап",
     theme: {
       brandName: "CloudPulse",
-      logoUrl: null,
+      logoUrl: PRESET_LOGOS.startup,
       colors: {
         background: "#090d16",
         primary: "#22d3ee",
@@ -43,7 +44,7 @@ export const BRAND_PRESETS: BrandPreset[] = [
     label: "Магазин кроссовок",
     theme: {
       brandName: "SoleDrop",
-      logoUrl: null,
+      logoUrl: PRESET_LOGOS.sneakers,
       colors: {
         background: "#18181b",
         primary: "#f97316",

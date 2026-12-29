@@ -84,15 +84,14 @@ export class GameEngine {
   private loadLogo(url: string | null): void {
     if (!url) {
       this.logoImage = null;
+      if (!this.isRunning) this.render();
       return;
     }
     const img = new Image();
     img.src = url;
     img.onload = () => {
-      if (this.theme.logoUrl === url) {
-        this.logoImage = img;
-        if (!this.isRunning) this.render();
-      }
+      this.logoImage = img;
+      if (!this.isRunning) this.render();
     };
   }
 
@@ -328,13 +327,19 @@ export class GameEngine {
     this.ctx.save();
     this.ctx.globalAlpha = 0.14;
     if (this.logoImage) {
-      const size = Math.min(this.width, this.height) * 0.35;
+      const maxSize = Math.min(this.width, this.height) * 0.38;
+      const ratio = Math.min(
+        maxSize / this.logoImage.width,
+        maxSize / this.logoImage.height,
+      );
+      const drawW = this.logoImage.width * ratio;
+      const drawH = this.logoImage.height * ratio;
       this.ctx.drawImage(
         this.logoImage,
-        this.width / 2 - size / 2,
-        this.height / 2 - size / 2,
-        size,
-        size,
+        this.width / 2 - drawW / 2,
+        this.height / 2 - drawH / 2,
+        drawW,
+        drawH,
       );
     } else {
       this.ctx.fillStyle = colors.text;
