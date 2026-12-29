@@ -34,6 +34,27 @@ export function App() {
     engineRef.current?.updateTheme(theme);
   }, [theme]);
 
+  useEffect(() => {
+    // 1. Обновляем заголовок вкладки под имя бренда
+    document.title = `${theme.brandName} — Promo Game`;
+
+    // 2. Обновляем фавиконку вкладки
+    let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "icon";
+      document.head.appendChild(link);
+    }
+
+    if (theme.logoUrl) {
+      link.href = theme.logoUrl;
+    } else {
+      // Фолбэк на цветной кружок в акцентном цвете, если логотип удалён
+      const fallbackSvg = `<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="${theme.colors.primary}"/></svg>`;
+      link.href = `data:image/svg+xml;utf8,${encodeURIComponent(fallbackSvg)}`;
+    }
+  }, [theme.brandName, theme.logoUrl, theme.colors.primary]);
+
   const handleStart = () => {
     setStatus("playing");
     engineRef.current?.start();
