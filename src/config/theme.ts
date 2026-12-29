@@ -1,19 +1,25 @@
+export interface PromoTier {
+  minScore: number;
+  discount: string;
+  codeSuffix: string;
+}
+
 export interface BrandTheme {
   brandName: string;
   logoUrl: string | null;
   colors: {
     background: string;
-    primary: string; // Цвет игрока и акцентов
-    bonus: string; // Обычный бонус
-    superBonus: string; // Редкий бонус (x3 очков)
-    hazard: string; // Препятствие / бомба
+    primary: string;
+    bonus: string;
+    superBonus: string;
+    hazard: string;
     text: string;
   };
   promo: {
     title: string;
-    code: string;
-    discountText: string;
-    requireLeadEmail: boolean;
+    baseCode: string;
+    requireLeadContact: boolean;
+    tiers: PromoTier[];
   };
 }
 
@@ -30,8 +36,12 @@ export const DEFAULT_THEME: BrandTheme = {
   },
   promo: {
     title: "Отличный улов!",
-    code: "COFFEE20",
-    discountText: "Скидка 20% на любой напиток",
-    requireLeadEmail: true,
+    baseCode: "COFFEE",
+    requireLeadContact: true,
+    tiers: [
+      { minScore: 0, discount: "10%", codeSuffix: "10" },
+      { minScore: 250, discount: "15%", codeSuffix: "15" },
+      { minScore: 500, discount: "25%", codeSuffix: "25" },
+    ],
   },
 };

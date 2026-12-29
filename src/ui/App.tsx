@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_THEME, type BrandTheme } from "../config/theme";
 import { GameEngine } from "../engine/GameEngine";
+import { PromoModal } from "./components/PromoModal";
 
 export function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -95,6 +96,7 @@ export function App() {
               touchAction: "none",
             }}
           />
+
           {/* HUD */}
           <div
             style={{
@@ -146,8 +148,8 @@ export function App() {
             </div>
           </div>
 
-          {/* Экран старта / финиша */}
-          {status !== "playing" && (
+          {/* Стартовый экран */}
+          {status === "idle" && (
             <div
               style={{
                 position: "absolute",
@@ -161,26 +163,15 @@ export function App() {
                 textAlign: "center",
               }}
             >
-              <h2>{status === "idle" ? theme.brandName : theme.promo.title}</h2>
-              {status === "gameover" && (
-                <p style={{ margin: "12px 0" }}>
-                  Ваш счёт: <strong>{score}</strong> <br />
-                  Промокод:{" "}
-                  <code
-                    style={{
-                      background: "#1e293b",
-                      padding: "4px 8px",
-                      borderRadius: 6,
-                    }}
-                  >
-                    {theme.promo.code}
-                  </code>
-                </p>
-              )}
+              <h2>{theme.brandName}</h2>
+              <p style={{ color: "#94a3b8", fontSize: 14, marginTop: 8 }}>
+                Ловите бонусы, собирайте комбо и выиграйте скидку до{" "}
+                {theme.promo.tiers[theme.promo.tiers.length - 1]?.discount}
+              </p>
               <button
                 onClick={handleStart}
                 style={{
-                  marginTop: 16,
+                  marginTop: 20,
                   padding: "12px 28px",
                   borderRadius: 12,
                   border: "none",
@@ -190,9 +181,14 @@ export function App() {
                   cursor: "pointer",
                 }}
               >
-                {status === "idle" ? "Начать игру" : "Сыграть ещё"}
+                Начать игру
               </button>
             </div>
+          )}
+
+          {/* Модальное окно промокода и лид-формы */}
+          {status === "gameover" && (
+            <PromoModal score={score} theme={theme} onRestart={handleStart} />
           )}
         </div>
 
@@ -269,14 +265,17 @@ export function App() {
             />
           </label>
           <label>
-            Промокод за победу:
+            Базовый промокод:
             <input
               type="text"
-              value={theme.promo.code}
+              value={theme.promo.baseCode}
               onChange={(e) =>
                 setTheme({
                   ...theme,
-                  promo: { ...theme.promo, code: e.target.value },
+                  promo: {
+                    ...theme.promo,
+                    baseCode: e.target.value.toUpperCase(),
+                  },
                 })
               }
               style={{
@@ -286,6 +285,30 @@ export function App() {
                 borderRadius: 6,
               }}
             />
+          </label>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              cursor: "pointer",
+              fontSize: 14,
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={theme.promo.requireLeadContact}
+              onChange={(e) =>
+                setTheme({
+                  ...theme,
+                  promo: {
+                    ...theme.promo,
+                    requireLeadContact: e.target.checked,
+                  },
+                })
+              }
+            />
+            Запрашивать Email/TG за промокод
           </label>
         </aside>
       )}
