@@ -29,6 +29,20 @@ export function BrandStudio({ theme, onChange, onClose }: BrandStudioProps) {
     reader.readAsDataURL(file);
   };
 
+  const handleExportJson = () => {
+    const dataStr = JSON.stringify(theme, null, 2);
+    const blob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+
+    const slug =
+      theme.brandName.trim().toLowerCase().replace(/\s+/g, "-") || "brand";
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${slug}-config.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const getLeads = (): DemoLead[] => {
     if (!showLeads) return [];
     try {
@@ -191,7 +205,6 @@ export function BrandStudio({ theme, onChange, onClose }: BrandStudioProps) {
           </div>
         )}
       </div>
-
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <label style={{ fontSize: 12 }}>
           Фон:
@@ -277,6 +290,24 @@ export function BrandStudio({ theme, onChange, onClose }: BrandStudioProps) {
         />
         Запрашивать Email/TG за промокод
       </label>
+
+      <button
+        type="button"
+        onClick={handleExportJson}
+        style={{
+          marginTop: 4,
+          padding: "9px 12px",
+          borderRadius: 8,
+          border: `1px solid ${theme.colors.primary}`,
+          background: "transparent",
+          color: theme.colors.primary,
+          fontWeight: "bold",
+          fontSize: 12,
+          cursor: "pointer",
+        }}
+      >
+        ⬇ Скачать конфиг темы (.json)
+      </button>
 
       <button
         type="button"
