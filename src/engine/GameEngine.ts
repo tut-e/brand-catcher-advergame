@@ -1,4 +1,5 @@
 import type { BrandTheme } from "../config/theme";
+import { SoundManager } from "./core/SoundManager";
 import { EffectsManager } from "./systems/EffectsManager";
 
 export interface GameCallbacks {
@@ -44,6 +45,7 @@ export class GameEngine {
   private player = { x: 0, width: 90, height: 18 };
   private items: FallingItem[] = [];
   private effects = new EffectsManager();
+  private sound = new SoundManager();
   private logoImage: HTMLImageElement | null = null;
 
   constructor(
@@ -73,6 +75,10 @@ export class GameEngine {
     if (!this.isRunning) {
       this.render();
     }
+  }
+
+  public setMuted(muted: boolean): void {
+    this.sound.setMuted(muted);
   }
 
   private loadLogo(url: string | null): void {
@@ -201,6 +207,7 @@ export class GameEngine {
       this.callbacks.onTimeChange(this.timeLeft);
 
       if (this.timeLeft <= 0) {
+        this.sound.playGameOver();
         this.stop();
         this.callbacks.onGameOver(this.score);
         return;
@@ -244,6 +251,7 @@ export class GameEngine {
           this.multiplier = 1;
           this.shakeTime = 0.25;
           this.shakeIntensity = 9;
+          this.sound.playExplosion();
           if (typeof navigator !== "undefined" && navigator.vibrate) {
             navigator.vibrate(100);
           }
@@ -261,6 +269,7 @@ export class GameEngine {
           const newMultiplier = Math.min(4, 1 + Math.floor(this.streak / 3));
           const leveledUp = newMultiplier > this.multiplier;
           this.multiplier = newMultiplier;
+          this.sound.playCatch(item.type === "super", this.multiplier);
 
           const basePoints = item.type === "super" ? 30 : 10;
           const points = basePoints * this.multiplier;

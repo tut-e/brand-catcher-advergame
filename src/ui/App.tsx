@@ -12,6 +12,7 @@ export function App() {
   const [timeLeft, setTimeLeft] = useState(30);
   const [status, setStatus] = useState<"idle" | "playing" | "gameover">("idle");
   const [studioOpen, setStudioOpen] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -34,6 +35,14 @@ export function App() {
   const handleStart = () => {
     setStatus("playing");
     engineRef.current?.start();
+  };
+
+  const toggleMute = () => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      engineRef.current?.setMuted(next);
+      return next;
+    });
   };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -86,7 +95,6 @@ export function App() {
               touchAction: "none",
             }}
           />
-
           {/* HUD */}
           <div
             style={{
@@ -117,7 +125,25 @@ export function App() {
                 </span>
               )}
             </div>
-            <span>Время: {timeLeft}с</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span>Время: {timeLeft}с</span>
+              <button
+                onClick={toggleMute}
+                title={isMuted ? "Включить звук" : "Выключить звук"}
+                style={{
+                  pointerEvents: "auto",
+                  background: "rgba(15, 23, 42, 0.7)",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  color: "#fff",
+                  borderRadius: 8,
+                  padding: "4px 8px",
+                  cursor: "pointer",
+                  fontSize: 14,
+                }}
+              >
+                {isMuted ? "🔇" : "🔊"}
+              </button>
+            </div>
           </div>
 
           {/* Экран старта / финиша */}
